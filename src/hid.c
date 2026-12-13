@@ -198,10 +198,9 @@ void hid_release_joystick(uint8_t idx) {
 }
 
 static void kbd_tx(uint8_t byte) {
+  const unsigned char msg[] = { SPI_TARGET_HID, SPI_HID_KEYBOARD, byte };
   mcu_hw_spi_begin();
-  mcu_hw_spi_tx_u08(SPI_TARGET_HID);
-  mcu_hw_spi_tx_u08(SPI_HID_KEYBOARD);
-  mcu_hw_spi_tx_u08(byte);
+  mcu_hw_spi_tx_buf(msg, sizeof(msg));
   mcu_hw_spi_end();
 }
 
@@ -495,14 +494,9 @@ void mouse_parse(const hid_report_t *report, __attribute__((unused)) struct hid_
        report->joystick_mouse.button[i].bitmask)
       btns |= (1<<i);
 
+  const unsigned char msg[] = { SPI_TARGET_HID, SPI_HID_MOUSE, btns, a[0], a[1], a[2] };
   mcu_hw_spi_begin();
-  mcu_hw_spi_tx_u08(SPI_TARGET_HID);
-  mcu_hw_spi_tx_u08(SPI_HID_MOUSE);
-  mcu_hw_spi_tx_u08(btns);
-  mcu_hw_spi_tx_u08(a[0]);
-  mcu_hw_spi_tx_u08(a[1]);
-  if(report->joystick_mouse.axis[2].size)
-    mcu_hw_spi_tx_u08(a[2]);
+  mcu_hw_spi_tx_buf(msg, report->joystick_mouse.axis[2].size ? 6 : 5);
   mcu_hw_spi_end();
 }
 
@@ -569,14 +563,9 @@ void hid_joystick_push(uint8_t index, uint8_t joy, uint8_t ax, uint8_t ay, uint8
 	mapped_mod = 0;	    
       }
       
+      const unsigned char msg[] = { SPI_TARGET_HID, SPI_HID_JOYSTICK, index, joy, ax, ay, btn_extra };
       mcu_hw_spi_begin();
-      mcu_hw_spi_tx_u08(SPI_TARGET_HID);
-      mcu_hw_spi_tx_u08(SPI_HID_JOYSTICK);
-      mcu_hw_spi_tx_u08(index);
-      mcu_hw_spi_tx_u08(joy);
-      mcu_hw_spi_tx_u08(ax);
-      mcu_hw_spi_tx_u08(ay);
-      mcu_hw_spi_tx_u08(btn_extra);
+      mcu_hw_spi_tx_buf(msg, sizeof(msg));
       mcu_hw_spi_end();
     }
   }

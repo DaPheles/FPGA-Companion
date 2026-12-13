@@ -130,7 +130,7 @@ int sdc_read_sector(unsigned long sector, unsigned char *buffer) {
                (unsigned long)((xTaskGetTickCount() - t0) * portTICK_PERIOD_MS));
 
   // read 512 bytes sector data
-  for(int i=0;i<512;i++) buffer[i] = mcu_hw_spi_tx_u08(0);
+  mcu_hw_spi_rx_buf(buffer, 512, 0);
 
   mcu_hw_spi_end();
 
@@ -167,7 +167,7 @@ int sdc_write_sector(unsigned long sector, const unsigned char *buffer) {
   mcu_hw_spi_tx_u08(sector & 0xff);
 
   // write sector data
-  for(int i=0;i<512;i++) mcu_hw_spi_tx_u08(buffer[i]);  
+  mcu_hw_spi_tx_buf(buffer, 512);
 
   // wait for ready, bounded so a stalled fpga can't hang the mcu forever
   // and so a sector that never completes is reported instead of assumed ok
@@ -535,8 +535,7 @@ static void image_send_chunk(int image, uint32_t len) {
   mcu_hw_spi_tx_u08(SPI_SDC_IMAGE);
   mcu_hw_spi_tx_u08(SPI_SDC_IMAGE_WRITE);  
   mcu_hw_spi_tx_u08(image);
-  unsigned char *p = buffer;
-  while(len--) mcu_hw_spi_tx_u08(*p++);
+  mcu_hw_spi_tx_buf(buffer, len);
   mcu_hw_spi_end();
 
   // check if last block has been sent. The file is closed and the core is told that the

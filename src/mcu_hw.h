@@ -27,6 +27,21 @@ void mcu_hw_spi_begin(void);
 unsigned char mcu_hw_spi_tx_u08(unsigned char b);
 void mcu_hw_spi_end(void);
 
+// Several bytes inside one begin/end. A port whose round trip per byte is expensive
+// (e.g. the PC port talking to the FPGA over JTAG) defines MCU_HW_SPI_BULK and sends
+// them in one go; everybody else gets these byte loops.
+#ifdef MCU_HW_SPI_BULK
+void mcu_hw_spi_tx_buf(const unsigned char *buf, int len);               // replies ignored
+void mcu_hw_spi_rx_buf(unsigned char *buf, int len, unsigned char fill); // sends fill bytes
+#else
+static inline void mcu_hw_spi_tx_buf(const unsigned char *buf, int len) {
+  while(len-- > 0) mcu_hw_spi_tx_u08(*buf++);
+}
+static inline void mcu_hw_spi_rx_buf(unsigned char *buf, int len, unsigned char fill) {
+  while(len-- > 0) *buf++ = mcu_hw_spi_tx_u08(fill);
+}
+#endif
+
 bool mcu_hw_hid_present(void);
 // keyboard lights wanted by the core (bit 0 Num, 1 Caps, 2 Scroll Lock)
 void mcu_hw_kbd_leds(uint8_t leds);

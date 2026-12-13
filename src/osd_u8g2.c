@@ -52,12 +52,12 @@ uint8_t u8x8_d_mn_128x64(u8x8_t *u8g2, uint8_t msg, uint8_t arg_int, void *arg_p
 	mcu_hw_spi_begin();
 	
 	/* send data */
-	mcu_hw_spi_tx_u08(SPI_TARGET_OSD);
-	mcu_hw_spi_tx_u08(SPI_OSD_WRITE);           // command byte data
-	mcu_hw_spi_tx_u08(((y/8)<<4)+x/8); // tile address
-
-	for(int i=0;i<c*8;i++)
-	  mcu_hw_spi_tx_u08(ptr[i]);
+	{
+	  unsigned char hdr[3] = { SPI_TARGET_OSD, SPI_OSD_WRITE,  // command byte data
+				   ((y/8)<<4)+x/8 };                // tile address
+	  mcu_hw_spi_tx_buf(hdr, 3);
+	}
+	mcu_hw_spi_tx_buf(ptr, c*8);
 
 	mcu_hw_spi_end();
 
